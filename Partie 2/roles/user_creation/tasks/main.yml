@@ -1,0 +1,92 @@
+---
+- name: Création automatique des utilisateurs INF-3611
+  hosts: server
+  become: yes
+  vars:
+    group_name: students-inf-361
+    users_file: users.txt
+    server_ip: "{{ ansible_host }}"
+
+  tasks:
+
+    - name: Vérifier que le fichier users.txt existe
+      stat:
+        path: "{{ users_file }}"
+      register: users_file_status
+
+    - name: Arrêter si users.txt est manquant
+      fail:
+        msg: "Le fichier users.txt est introuvable."
+      when: not users_file_status.stat.exists
+
+    - name: Lire le fichier users.txt
+      slurp:
+        path: "{{ users_file }}"
+      register: content
+
+    - name: Transformer lignes en liste
+      set_fact:
+        users_list: "{{ content.content | b64decode | splitlines() }}"
+
+    - name: Créer le groupe principal
+      group:
+        name: "{{ group_name }}"
+        state: present
+
+    - name: Boucle création de chaque utilisateur
+      loop: "{{ users_list }}"
+      vars:
+        fields: "{{ item.split(';') }}"
+      block:
+
+        - name: Extraire les champs
+          set_fact:
+            username: "{{ fields[0] }}"
+            password: "{{ fields[1] }}"
+            full_name: "{{ fields[2] }}"
+            phone: "{{ fields[3] }}"
+            email: "{{ fields[4] }}"
+            shell: "{{ fields[5] }}"
+
+        - name: Installer le shell si nécessaire
+          apt:
+            name: "{{ shell }}"
+            state: present
+          ignore_errors: yes
+
+        - name: Créer l’utilisateur
+          user:
+            name: "{{ username }}"
+            comment: "{{ full_name }}"
+            password: "{{ password | password_hash('sha512') }}"
+            groups: "{{ group_name }},sudo"
+            append: yes
+            shell: "{{ shell }}"
+            create_home: yes
+
+        - name: Forcer changement du mot de passe
+          command: chage -d 0 {{ username }}
+
+        - name: Créer fichier de bienvenue
+          template:
+            src: templates/welcome.txt.j2
+            dest: "/home/{{ username }}/WELCOME.txt"
+            owner: "{{ username }}"
+            group: "{{ username }}"
+            mode: 0644
+
+        - name: Envoyer email personnalisé
+          mail:
+            host: localhost
+            to: "{{ email }}"
+            subject: "Création de votre compte : {{ username }}"
+            body: "{{ lookup('template', 'templates/email_message.j2') }}"
+
+        - name: Limitation ressources (disk quota)
+          command: setquota -u {{ username }} 15000 15000 0 0 /
+
+    - name: Log final
+      copy:
+        dest: create_users.log
+        content: "Playbook exécuté avec succès le {{ ansible_date_time.iso8601 }}\n"
+

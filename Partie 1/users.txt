@@ -1,0 +1,5 @@
+kouayep_hapsibisienehemie;Password123;Hapsibisie Kouayep Nehemie;+237699999999;nehemie@example.com;/bin/bash
+ngouanfo_jean;Secret456;Jean Ngouanfo;+237688888888;jean.ngouanfo@example.com;/bin/bash
+mboua_marie;Pass789;Marie Mboua;+237677777777;marie.mb@example.com;/bin/zsh
+tchoumba_pierre;MyPass321;Pierre Tchoumba;+237666666666;pierre.tch@example.com;/bin/bash
+ndjock_sylvie;Pwd12345;Sylvie Ndjock;+237655555555;sylvie.ndjock@example.com;/bin/bash

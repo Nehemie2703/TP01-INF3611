@@ -1,0 +1,3 @@
+[server]
+37.60.250.220 ansible_user=root ansible_ssh_pass=Pass10
+
